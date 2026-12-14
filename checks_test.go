@@ -175,11 +175,11 @@ func TestPictures_tooLarge(t *testing.T) {
 	}
 }
 
-// customDrawer is a Drawer of the caller's own, with no BaseDrawer.
-type customDrawer struct{}
+// customDrawerForChecks is a Drawer of the caller's own, with no BaseDrawer.
+type customDrawerForChecks struct{}
 
-func (customDrawer) DrawerType() string    { return "custom" }
-func (customDrawer) Base() *tm2.BaseDrawer { return nil }
+func (customDrawerForChecks) DrawerType() string    { return "custom" }
+func (customDrawerForChecks) Base() *tm2.BaseDrawer { return nil }
 
 // A drawer with no BaseDrawer is ErrBadFile, not a panic (#19).
 func TestDrawers_noBase(t *testing.T) {
@@ -187,7 +187,7 @@ func TestDrawers_noBase(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	f.Documents[0].Drawers = append(f.Documents[0].Drawers, customDrawer{})
+	f.Documents[0].Drawers = append(f.Documents[0].Drawers, customDrawerForChecks{})
 	if err := f.WriteFile(t.TempDir() + "/x.tm2"); !errors.Is(err, tm2.ErrBadFile) {
 		t.Errorf("%v, want ErrBadFile", err)
 	}
@@ -231,13 +231,13 @@ func TestLayout_noRoomSaysWhy(t *testing.T) {
 	}
 }
 
-// failingReader gives its bytes, then fails.
-type failingReader struct {
+// failingReaderForChecks gives its bytes, then fails.
+type failingReaderForChecks struct {
 	data []byte
 	err  error
 }
 
-func (r *failingReader) Read(p []byte) (int, error) {
+func (r *failingReaderForChecks) Read(p []byte) (int, error) {
 	if len(r.data) == 0 {
 		return 0, r.err
 	}
@@ -250,7 +250,7 @@ func (r *failingReader) Read(p []byte) (int, error) {
 func TestParseFile_readerErrorInsideAValue(t *testing.T) {
 	boom := errors.New("boom")
 	for _, head := range []string{``, `{"documents":[{`, `{"documents":[{"drawers":[{"type":"text","TIText":"ab`} {
-		_, err := tm2.ParseFile(&failingReader{data: []byte(head), err: boom})
+		_, err := tm2.ParseFile(&failingReaderForChecks{data: []byte(head), err: boom})
 		if !errors.Is(err, boom) || errors.Is(err, tm2.ErrBadFile) {
 			t.Errorf("after %q: %v, want boom alone", head, err)
 		}
